@@ -31,7 +31,7 @@ def _serialize_history(doc_id: str, doc: dict, user_id: str) -> dict:
 
 
 @router.get("/history")
-async def get_history(user_id: str = Depends(get_current_user_id)):
+def get_history(user_id: str = Depends(get_current_user_id)):
     docs = (
         _history_ref(user_id)
         .order_by("played_at", direction=firestore.Query.DESCENDING)
@@ -42,7 +42,7 @@ async def get_history(user_id: str = Depends(get_current_user_id)):
 
 
 @router.post("/history", status_code=status.HTTP_201_CREATED)
-async def add_history(
+def add_history(
     body: HistoryCreate,
     user_id: str = Depends(get_current_user_id),
 ):
@@ -67,7 +67,7 @@ async def add_history(
 
 
 @router.delete("/history")
-async def clear_history(user_id: str = Depends(get_current_user_id)):
+def clear_history(user_id: str = Depends(get_current_user_id)):
     docs = _history_ref(user_id).stream()
     for d in docs:
         d.reference.delete()

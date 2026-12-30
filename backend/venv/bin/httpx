@@ -1,4 +1,4 @@
-#!/home/ashish/Desktop/MrMusic_website/backend/venv/bin/python3
+#!/home/ashish/Desktop/PJ/DONE/MrMusic_website/backend/venv/bin/python3
 # -*- coding: utf-8 -*-
 import re
 import sys

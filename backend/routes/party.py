@@ -26,7 +26,7 @@ def _load_catalogue() -> List[Dict[str, Any]]:
 
 
 @router.get("/categories")
-async def list_party_categories():
+def list_party_categories():
     cats = _load_catalogue()
     return {
         "categories": [
@@ -42,7 +42,7 @@ async def list_party_categories():
 
 
 @router.get("/categories/{category_id}")
-async def get_party_category(
+def get_party_category(
     category_id: str,
     q: Optional[str] = Query(default=None, description="Optional filter by song or artist"),
 ):
@@ -70,7 +70,7 @@ async def get_party_category(
 
 
 @router.get("/resolve")
-async def resolve_party_song(
+def resolve_party_song(
     title: str = Query(..., min_length=1),
     artist: str = Query(default=""),
 ):

@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from typing import Optional
+from fastapi import HTTPException, status
 import firebase_admin
 from firebase_admin import credentials, firestore
 from dotenv import load_dotenv
@@ -35,6 +36,9 @@ async def connect_to_firebase() -> None:
     try:
         if cred_path.is_file():
             cred = credentials.Certificate(str(cred_path))
+            # Verify the service account key is valid before creating a gRPC client
+            # (an invalid/revoked key causes Firestore gRPC calls to hang on retries).
+            cred.get_access_token()
             options = {"projectId": FIREBASE_PROJECT_ID} if FIREBASE_PROJECT_ID else None
             fb_state.app = firebase_admin.initialize_app(cred, options=options)
             fb_state.db = firestore.client()
@@ -42,6 +46,7 @@ async def connect_to_firebase() -> None:
         else:
             # Try Application Default Credentials (e.g. GOOGLE_APPLICATION_CREDENTIALS or GCP)
             cred = credentials.ApplicationDefault()
+            cred.get_access_token()
             options = {"projectId": FIREBASE_PROJECT_ID} if FIREBASE_PROJECT_ID else None
             fb_state.app = firebase_admin.initialize_app(cred, options=options)
             fb_state.db = firestore.client()
@@ -50,8 +55,8 @@ async def connect_to_firebase() -> None:
         fb_state.app = None
         fb_state.db = None
         fb_state.error = (
-            f"Firebase is not configured yet ({exc}). "
-            f"Place your Firebase service account JSON at '{cred_path}'."
+            f"Firebase is not configured or key is invalid ({exc}). "
+            f"Generate a fresh serviceAccountKey.json at '{cred_path}'."
         )
 
 
@@ -67,10 +72,11 @@ async def close_firebase_connection() -> None:
 
 
 def get_database() -> firestore.Client:
-    """Return active Firestore client, raising a clear error if unconfigured."""
+    """Return active Firestore client, raising HTTP 503 if unconfigured."""
     if fb_state.db is None:
-        raise RuntimeError(
-            fb_state.error
-            or "Firestore is not initialized. Add backend/serviceAccountKey.json from Firebase Console."
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=fb_state.error
+            or "Firestore is not initialized. Add a valid backend/serviceAccountKey.json from Firebase Console.",
         )
     return fb_state.db

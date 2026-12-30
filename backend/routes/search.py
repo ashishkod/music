@@ -6,7 +6,7 @@ router = APIRouter(tags=["Discovery"])
 
 
 @router.get("/search")
-async def search_endpoint(
+def search_endpoint(
     q: str = Query(default="", description="Search query"),
     filter: Optional[str] = Query(default=None, description="all|songs|artists|albums|playlists"),
     limit: int = Query(default=20, ge=1, le=50),
@@ -20,7 +20,7 @@ async def search_endpoint(
 
 
 @router.get("/trending")
-async def trending_endpoint():
+def trending_endpoint():
     try:
         return get_trending()
     except Exception as exc:

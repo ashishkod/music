@@ -31,7 +31,7 @@ def _serialize_fav(doc_id: str, doc: dict, user_id: str) -> dict:
 
 
 @router.get("/favourites")
-async def get_favourites(user_id: str = Depends(get_current_user_id)):
+def get_favourites(user_id: str = Depends(get_current_user_id)):
     docs = (
         _favs_ref(user_id)
         .order_by("created_at", direction=firestore.Query.DESCENDING)
@@ -42,7 +42,7 @@ async def get_favourites(user_id: str = Depends(get_current_user_id)):
 
 
 @router.post("/favourites", status_code=status.HTTP_201_CREATED)
-async def add_favourite(
+def add_favourite(
     body: FavouriteCreate,
     user_id: str = Depends(get_current_user_id),
 ):
@@ -67,7 +67,7 @@ async def add_favourite(
 
 
 @router.delete("/favourites/{song_id}")
-async def remove_favourite(
+def remove_favourite(
     song_id: str,
     user_id: str = Depends(get_current_user_id),
 ):

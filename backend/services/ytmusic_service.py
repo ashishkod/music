@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import time
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
@@ -139,33 +140,44 @@ def search_music(query: str, filter_type: Optional[str] = None, limit: int = 20)
     albums: List[Dict[str, Any]] = []
     playlists: List[Dict[str, Any]] = []
 
+    def _fetch(kind: str, search_limit: int):
+        return kind, ytm.search(cleaned, filter=kind, limit=search_limit)
+
+    tasks: List[tuple[str, int]] = []
     if filter_type in (None, "all", "songs"):
-        raw_songs = ytm.search(cleaned, filter="songs", limit=limit)
-        for item in raw_songs:
-            norm = normalize_song(item)
-            if norm:
-                songs.append(norm)
-
+        tasks.append(("songs", limit))
     if filter_type in (None, "all", "artists"):
-        raw_artists = ytm.search(cleaned, filter="artists", limit=min(limit, 10))
-        for item in raw_artists:
-            norm = normalize_artist(item)
-            if norm:
-                artists.append(norm)
-
+        tasks.append(("artists", min(limit, 10)))
     if filter_type in (None, "all", "albums"):
-        raw_albums = ytm.search(cleaned, filter="albums", limit=min(limit, 10))
-        for item in raw_albums:
-            norm = normalize_album(item)
-            if norm:
-                albums.append(norm)
-
+        tasks.append(("albums", min(limit, 10)))
     if filter_type in (None, "all", "playlists"):
-        raw_playlists = ytm.search(cleaned, filter="playlists", limit=min(limit, 10))
-        for item in raw_playlists:
-            norm = normalize_playlist(item)
-            if norm:
-                playlists.append(norm)
+        tasks.append(("playlists", min(limit, 10)))
+
+    raw_by_kind: Dict[str, List[Dict[str, Any]]] = {}
+    if len(tasks) > 1:
+        with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            for kind, raw in pool.map(lambda args: _fetch(*args), tasks):
+                raw_by_kind[kind] = raw
+    elif len(tasks) == 1:
+        kind, raw = _fetch(*tasks[0])
+        raw_by_kind[kind] = raw
+
+    for item in raw_by_kind.get("songs", []):
+        norm = normalize_song(item)
+        if norm:
+            songs.append(norm)
+    for item in raw_by_kind.get("artists", []):
+        norm = normalize_artist(item)
+        if norm:
+            artists.append(norm)
+    for item in raw_by_kind.get("albums", []):
+        norm = normalize_album(item)
+        if norm:
+            albums.append(norm)
+    for item in raw_by_kind.get("playlists", []):
+        norm = normalize_playlist(item)
+        if norm:
+            playlists.append(norm)
 
     result = {
         "songs": songs,

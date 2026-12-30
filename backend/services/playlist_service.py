@@ -22,7 +22,7 @@ def serialize_playlist(doc_id: str, data: Dict[str, Any], user_id: str) -> Dict[
     }
 
 
-async def list_user_playlists(user_id: str) -> List[Dict[str, Any]]:
+def list_user_playlists(user_id: str) -> List[Dict[str, Any]]:
     docs = (
         _playlists_ref(user_id)
         .order_by("updated_at", direction=firestore.Query.DESCENDING)
@@ -32,7 +32,7 @@ async def list_user_playlists(user_id: str) -> List[Dict[str, Any]]:
     return [serialize_playlist(d.id, d.to_dict() or {}, user_id) for d in docs]
 
 
-async def create_user_playlist(
+def create_user_playlist(
     user_id: str, name: str, description: str = "", artwork: Optional[str] = None
 ) -> Dict[str, Any]:
     now = datetime.now(timezone.utc)
@@ -49,7 +49,7 @@ async def create_user_playlist(
     return serialize_playlist(ref.id, doc_data, user_id)
 
 
-async def get_user_playlist(playlist_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+def get_user_playlist(playlist_id: str, user_id: str) -> Optional[Dict[str, Any]]:
     snap = _playlists_ref(user_id).document(playlist_id).get()
     if not snap.exists:
         return None

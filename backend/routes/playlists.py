@@ -22,17 +22,17 @@ class PlaylistImportRequest(BaseModel):
 
 
 @router.get("/playlists")
-async def get_playlists(user_id: str = Depends(get_current_user_id)):
-    playlists = await list_user_playlists(user_id)
+def get_playlists(user_id: str = Depends(get_current_user_id)):
+    playlists = list_user_playlists(user_id)
     return {"playlists": playlists}
 
 
 @router.post("/playlists", status_code=status.HTTP_201_CREATED)
-async def create_playlist(
+def create_playlist(
     body: PlaylistCreate,
     user_id: str = Depends(get_current_user_id),
 ):
-    return await create_user_playlist(
+    return create_user_playlist(
         user_id=user_id,
         name=body.name.strip(),
         description=body.description or "",
@@ -41,7 +41,7 @@ async def create_playlist(
 
 
 @router.post("/playlists/import", status_code=status.HTTP_201_CREATED)
-async def import_playlist_from_link(
+def import_playlist_from_link(
     body: PlaylistImportRequest,
     user_id: str = Depends(get_current_user_id),
 ):
@@ -77,18 +77,18 @@ async def import_playlist_from_link(
 
 
 @router.get("/playlists/{playlist_id}")
-async def get_playlist(
+def get_playlist(
     playlist_id: str,
     user_id: str = Depends(get_current_user_id),
 ):
-    playlist = await get_user_playlist(playlist_id, user_id)
+    playlist = get_user_playlist(playlist_id, user_id)
     if not playlist:
         raise HTTPException(status_code=404, detail="Playlist not found")
     return playlist
 
 
 @router.put("/playlists/{playlist_id}")
-async def update_playlist(
+def update_playlist(
     playlist_id: str,
     body: PlaylistUpdate,
     user_id: str = Depends(get_current_user_id),
@@ -114,7 +114,7 @@ async def update_playlist(
 
 
 @router.delete("/playlists/{playlist_id}")
-async def delete_playlist(
+def delete_playlist(
     playlist_id: str,
     user_id: str = Depends(get_current_user_id),
 ):
@@ -126,7 +126,7 @@ async def delete_playlist(
 
 
 @router.post("/playlists/{playlist_id}/songs")
-async def add_song_to_playlist(
+def add_song_to_playlist(
     playlist_id: str,
     song: TrackItem,
     user_id: str = Depends(get_current_user_id),
@@ -152,7 +152,7 @@ async def add_song_to_playlist(
 
 
 @router.delete("/playlists/{playlist_id}/songs/{song_id}")
-async def remove_song_from_playlist(
+def remove_song_from_playlist(
     playlist_id: str,
     song_id: str,
     user_id: str = Depends(get_current_user_id),
